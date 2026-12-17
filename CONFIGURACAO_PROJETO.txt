@@ -1,0 +1,166 @@
+GUIA DE CONFIGURACAO - AULA_GLAINA
+==================================
+
+Este projeto é uma API Node.js com Express para gerenciar cupons de desconto.
+Os dados são armazenados no MariaDB usando o pacote mysql2.
+
+
+1. PRE-REQUISITOS
+-----------------
+
+- Node.js instalado (recomendado: versão LTS).
+- MariaDB instalado e em execução.
+- Um terminal aberto na pasta do projeto.
+
+Confira as instalações:
+
+    node --version
+    npm --version
+
+
+2. INSTALAR AS DEPENDENCIAS
+---------------------------
+
+Na pasta onde está o package.json, execute:
+
+    npm install
+
+O comando npm i também pode ser usado:
+
+    npm i
+
+
+3. CRIAR O BANCO E A TABELA NO MARIADB
+--------------------------------------
+
+Entre no cliente MariaDB:
+
+    mariadb -u root -p
+
+Digite a senha do usuário root quando solicitado. Em algumas instalações, o
+comando do cliente pode ser "mysql" em vez de "mariadb".
+
+Execute os comandos SQL abaixo. Eles criam o banco techstore e a tabela
+cupom_desconto, que são os nomes usados pelo projeto:
+
+    CREATE DATABASE IF NOT EXISTS techstore
+      CHARACTER SET utf8mb4
+      COLLATE utf8mb4_unicode_ci;
+
+    USE techstore;
+
+    CREATE TABLE IF NOT EXISTS cupom_desconto (
+      id INT NOT NULL AUTO_INCREMENT,
+      nome VARCHAR(120) NOT NULL,
+      valor DECIMAL(10,2) NOT NULL,
+      PRIMARY KEY (id)
+    );
+
+Confira a tabela:
+
+    SHOW TABLES;
+    DESCRIBE cupom_desconto;
+
+Opcionalmente, crie um usuário próprio para a aplicação em vez de usar root:
+
+    CREATE USER IF NOT EXISTS 'aula_glaina'@'localhost'
+      IDENTIFIED BY 'DEFINA_UMA_SENHA_FORTE';
+
+    GRANT SELECT, INSERT, UPDATE, DELETE
+      ON techstore.*
+      TO 'aula_glaina'@'localhost';
+
+    FLUSH PRIVILEGES;
+
+Substitua DEFINA_UMA_SENHA_FORTE por uma senha sua. Não compartilhe nem
+publique essa senha.
+
+
+4. CONFIGURAR A CONEXAO COM O BANCO
+-----------------------------------
+
+Abra db/connection.js. Atualmente o projeto configura a conexão diretamente
+nesse arquivo, com host localhost e banco techstore. Preencha user e password
+com as credenciais do MariaDB:
+
+    const connection = await mysql.createPool({
+        host: "localhost",
+        user: "aula_glaina",
+        password: "SUA_SENHA_DO_MARIADB",
+        database: "techstore"
+    })
+
+Use o usuário e a senha que criou (ou as credenciais locais do seu MariaDB).
+Se o MariaDB estiver em outro endereço ou usar outra porta, ajuste a conexão
+de acordo com a configuração desse servidor.
+
+Não envie credenciais reais para o GitHub. Como a conexão está definida no
+código, não faça commit de uma senha real; uma melhoria futura é carregar esses
+valores de variáveis de ambiente.
+
+
+5. INICIAR A API
+----------------
+
+Na pasta do projeto, execute:
+
+    npm run dev
+
+O servidor inicia na porta 3300. A mensagem esperada é:
+
+    Aplicação rodando na porta 3300
+
+Deixe esse terminal aberto enquanto usar a API. Para parar o servidor, pressione
+Ctrl+C.
+
+
+6. ROTAS DISPONIVEIS
+--------------------
+
+Base URL: http://localhost:3300
+
+Listar cupons:
+    GET http://localhost:3300/cupom_desconto
+
+Buscar um cupom por ID:
+    GET http://localhost:3300/cupom_desconto/1
+
+Criar cupom:
+    POST http://localhost:3300/cupom_desconto
+    Content-Type: application/json
+
+    {
+      "nome": "DESCONTO10",
+      "valor": 10.00
+    }
+
+Atualizar cupom:
+    PUT http://localhost:3300/cupom_desconto/1
+    Content-Type: application/json
+
+    {
+      "nome": "DESCONTO15",
+      "valor": 15.00
+    }
+
+Excluir cupom:
+    DELETE http://localhost:3300/cupom_desconto/1
+
+As requisições POST e PUT devem enviar um JSON com os campos nome e valor.
+Você pode testar essas rotas com Postman, Insomnia ou outra ferramenta HTTP.
+
+
+7. PROBLEMAS COMUNS
+-------------------
+
+- "ECONNREFUSED": confirme que o serviço MariaDB está em execução e que host e
+  porta da conexão estão corretos.
+- "Access denied": confira usuário e senha em db/connection.js e confirme que
+  esse usuário tem permissões no banco techstore.
+- "Unknown database 'techstore'": crie o banco seguindo a seção 3.
+- "Table 'techstore.cupom_desconto' doesn't exist": crie a tabela seguindo a
+  seção 3.
+- "argument handler must be a function": confira se app.js importa o router
+  padrão de routes/cupomDescontoRoutes.js.
+- A API usa a porta 3300; se ela já estiver ocupada, encerre o processo que a
+  utiliza ou altere PORT em app.js.
